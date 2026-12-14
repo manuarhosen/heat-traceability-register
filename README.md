@@ -1,5 +1,7 @@
 # Heat Traceability Register - free Excel template
 
+[![build](https://github.com/manuarhosen/heat-traceability-register/actions/workflows/build.yml/badge.svg)](https://github.com/manuarhosen/heat-traceability-register/actions/workflows/build.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 A ready-to-use Excel register that keeps every **heat number** traceable from the **raw-material certificate** to the **final Mill Test Certificate (MTC)** and **dispatch** - the chain every QA/QC documentation desk has to prove during audits.
 
 ![Register and dashboard](screenshot.png)
