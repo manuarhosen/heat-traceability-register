@@ -1,0 +1,15 @@
+name: build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - name: Rebuild the template and check it opens
+        run: |
+          python -c "import make_template as m; m.build('check.xlsx')"
+          python -c "import openpyxl; s = openpyxl.load_workbook('check.xlsx').sheetnames; print(s); assert s == ['README', 'REGISTER', 'LOOKUP', 'CALIBRATION', 'DASHBOARD']"
