@@ -26,13 +26,14 @@ TODAY = dt.date.today()          # sample dates are built around this day
 GRADES = ["304", "304L", "316", "316L", "2205"]
 STATUS = ["In stock", "In production", "Certified", "Dispatched", "On hold"]
 
+# sample weights = 6 m pieces, pi x (OD - t) x t x density / 1000 (7.93, duplex 7.80 g/cm3)
 ROWS = [  # heat, grade, supplier, supplier cert, size, qty, kg, received, MTC no, MTC date, dispatch date, status
     ("DEMO-H001", "316L", "Sample Mill A", "SAMPLE-CERT-001", "60.3 x 3.91", 50, 1647.9, -60, "DEMO-MTC-001", -20, -15, "Dispatched"),
-    ("DEMO-H002", "304L", "Sample Mill A", "SAMPLE-CERT-002", "33.40 x 2.77", 80, 1031.4, -45, "DEMO-MTC-002", -10, None, "Certified"),
-    ("DEMO-H003", "316L", "Sample Mill B", "SAMPLE-CERT-003", "114.3 x 6.02", 20, 1956.2, -30, None, None, None, "In production"),
-    ("DEMO-H004", "304", "Sample Mill B", "SAMPLE-CERT-004", "21.34 x 2.11", 100, 616.5, -12, None, None, None, "In stock"),
-    ("DEMO-H005", "2205", "Sample Mill C", "SAMPLE-CERT-005", "48.30 x 3.68", 30, 714.8, -8, None, None, None, "On hold"),
-    ("DEMO-H006", "304L", "Sample Mill C", "SAMPLE-CERT-006", "26.67 x 2.87", 60, 948.0, -5, None, None, None, "In stock"),
+    ("DEMO-H002", "304L", "Sample Mill A", "SAMPLE-CERT-002", "33.40 x 2.77", 80, 1014.6, -45, "DEMO-MTC-002", -10, None, "Certified"),
+    ("DEMO-H003", "316L", "Sample Mill B", "SAMPLE-CERT-003", "114.3 x 6.02", 20, 1948.7, -30, None, None, None, "In production"),
+    ("DEMO-H004", "304", "Sample Mill B", "SAMPLE-CERT-004", "21.34 x 2.11", 100, 606.5, -12, None, None, None, "In stock"),
+    ("DEMO-H005", "2205", "Sample Mill C", "SAMPLE-CERT-005", "48.30 x 3.68", 30, 724.3, -8, None, None, None, "On hold"),
+    ("DEMO-H006", "304L", "Sample Mill C", "SAMPLE-CERT-006", "26.67 x 2.87", 60, 612.6, -5, None, None, None, "In stock"),
 ]
 INSTRUMENTS = [("Vernier caliper", "DEMO-VC-01", 120), ("Micrometer", "DEMO-MC-01", 20), ("Pressure gauge", "DEMO-PG-01", -3),
                ("Hardness tester", "DEMO-HT-01", 45), ("Measuring tape", "DEMO-MT-01", 8)]
@@ -101,9 +102,9 @@ def build(path="heat_traceability_register.xlsx"):
     rg.add_data_validation(dv_g); rg.add_data_validation(dv_s)
     dv_g.add("B2:B1000"); dv_s.add("L2:L1000")
     rg.conditional_formatting.add("L2:L1000", CellIsRule(operator="equal", formula=['"On hold"'],
-                                  fill=PatternFill("solid", fgColor="FDE2E1"), font=Font(color="B91C1C", bold=True)))
-    rg.conditional_formatting.add("A2:A1000", FormulaRule(formula=["AND(A2<>"",COUNTIF($A$2:$A$1000,A2)>1)"],
-                                  fill=PatternFill("solid", fgColor="FFF4CC")))   # duplicate heat warning
+                                  fill=PatternFill("solid", bgColor="FDE2E1"), font=Font(color="B91C1C", bold=True)))
+    rg.conditional_formatting.add("A2:A1000", FormulaRule(formula=['AND(A2<>"",COUNTIF($A$2:$A$1000,A2)>1)'],
+                                  fill=PatternFill("solid", bgColor="FFF4CC")))   # duplicate heat warning
 
     # ---------- LOOKUP ----------
     lk = wb.create_sheet("LOOKUP")
@@ -134,9 +135,9 @@ def build(path="heat_traceability_register.xlsx"):
         cl.cell(row=r, column=5, value=f'=IF(D{r}<0,"OVERDUE",IF(D{r}<=30,"Due soon","OK"))').border = THIN
     end = 1 + len(INSTRUMENTS)
     rng = f"A2:E{end + 50}"
-    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2<0)"], fill=PatternFill("solid", fgColor="FDE2E1")))
-    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2>=0,$D2<=30)"], fill=PatternFill("solid", fgColor="FFF4CC")))
-    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2>30)"], fill=PatternFill("solid", fgColor="E3F4E8")))
+    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2<0)"], fill=PatternFill("solid", bgColor="FDE2E1")))
+    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2>=0,$D2<=30)"], fill=PatternFill("solid", bgColor="FFF4CC")))
+    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2>30)"], fill=PatternFill("solid", bgColor="E3F4E8")))
 
     # ---------- DASHBOARD ----------
     db = wb.create_sheet("DASHBOARD")
@@ -195,7 +196,7 @@ def build(path="heat_traceability_register.xlsx"):
     rg['S6']='DEMO-NCR-001'
     rg['T6']='Open'
     for sheet,area,formula in [(rg,'U2:X1000','$X2="HOLD"'),(cl,'A2:E1000','$E2="OVERDUE"')]:
-        sheet.conditional_formatting.add(area, FormulaRule(formula=[formula],fill=PatternFill('solid',fgColor='FDE2E1')))
+        sheet.conditional_formatting.add(area, FormulaRule(formula=[formula],fill=PatternFill('solid', bgColor='FDE2E1')))
     for j,(label,col,pattern) in enumerate([('Repeated heat rows','U','DUPLICATE'),('Certificate gaps','V','Missing*'),('Open NCR rows','T','Open'),('Held rows','X','HOLD')],23):
         db[f'A{j}']=label
         db[f'B{j}']=f'=COUNTIF(REGISTER!{col}2:{col}1000,"{pattern}")'
@@ -206,6 +207,8 @@ def build(path="heat_traceability_register.xlsx"):
     rd['A22']='Use rows 2–1000. Keep M, N and U–X intact. IDs are reserved per row. Do not delete or reuse records.'
     rd['A23']='Enter raw lot, work order, finished lot, instrument and NCR details in O–T. Review flagged rows before release.'
     rd['A24']='Repeated heats can be legitimate splits. Filter REGISTER to see all matches. Review is never release approval.'
+
+    rd['A25']='Sample weights are calculated for 6 m pieces.'
 
     for ws in wb.worksheets:
         ws.sheet_properties.tabColor = GOLD if ws.title == "README" else NAVY

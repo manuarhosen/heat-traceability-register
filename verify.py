@@ -8,6 +8,11 @@ with tempfile.TemporaryDirectory() as tmp:
     (root/'out').mkdir()
     m.build(root/'test.xlsx')
     book=openpyxl.load_workbook(root/'test.xlsx')
+    # Excel refuses a file with an empty comparison such as A2<>, in a colour rule; LibreOffice does not notice it
+    for ws in book:
+        for area in ws.conditional_formatting:
+            for rule in area.rules:
+                assert not any('<>,' in f or '<>)' in f for f in rule.formula),(ws.title,rule.formula)
     reg=book['REGISTER']
     reg['A8']=reg['A2'].value
     reg['D3']=None
@@ -22,5 +27,5 @@ with tempfile.TemporaryDirectory() as tmp:
     }.items():
         for key,expected in cells.items():
             actual=book[sheet][key].value
-            assert actual==expected,(sheet,key,actual,expected)
+            assert actual==expected or (isinstance(expected,float) and abs(actual-expected)<0.001),(sheet,key,actual,expected)
     print('PASS recalculated register, alerts, lookup and dashboard')

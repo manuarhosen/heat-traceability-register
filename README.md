@@ -4,7 +4,12 @@
 
 A ready-to-use Excel register that keeps every **heat number** traceable from the **raw-material certificate** to the **final Mill Test Certificate (MTC)** and **dispatch** - the chain every QA/QC documentation desk has to prove during audits.
 
-![Register and dashboard](screenshot.png)
+**Try it in the browser:** https://manuarhosen.github.io/heat-traceability-register/  
+**Excel template:** [download the latest release](https://github.com/manuarhosen/heat-traceability-register/releases/latest)
+
+![Excel register and dashboard](screenshot.png)
+
+![Browser register](screenshot-browser.png)
 
 ## What's inside `heat_traceability_register.xlsx`
 
@@ -15,7 +20,7 @@ A ready-to-use Excel register that keeps every **heat number** traceable from th
 | **CALIBRATION** | Instrument due dates with days left - **overdue = red, due within 30 days = amber, OK = green**. |
 | **DASHBOARD** | Heats and kg by status and by grade, plus overdue instruments - updates by itself. |
 
-> **All data in the file is sample data (DEMO-...).** Delete it and enter your own.
+> **All data in the file is sample data (DEMO-...).** Delete it and enter your own. Sample weights are calculated for 6 m pieces.
 
 ## Rebuild or customise
 
@@ -26,6 +31,8 @@ pip install openpyxl
 python make_template.py
 ```
 
+Open the new file once in Excel and save it, so the calculated values are stored and also show in Protected View.
+
 ## Why
 
 In stainless steel pipe and tube documentation, one wrong heat number between the mill certificate, the packing list and the MTC can hold a shipment or fail an audit. A single clean register with lookups and checks makes that chain easy to prove.
@@ -34,6 +41,6 @@ In stainless steel pipe and tube documentation, one wrong heat number between th
 Made by **Manuar Hosen Khan** - QA/QC & QHSE Documentation · [manuarhosen.com](https://manuarhosen.com) · [LinkedIn](https://www.linkedin.com/in/manuarhosen) · MIT licence
 
 ## Browser register and workbook v2
-Download index.html and open locally. Add example twice to exercise duplicate warnings, edit a record to close an NCR, and export CSV for review. Browser records stay on that device. This is a separate register with no automatic Excel sync or shared database. Do not store confidential data on shared devices.
+Open the [live page](https://manuarhosen.github.io/heat-traceability-register/), or download index.html to use it offline. Click "Add example" twice to see the duplicate warnings, edit a record to close an NCR, and export CSV for review. Browser records stay on that device. This is a separate register with no automatic Excel sync or shared database. Do not store confidential data on shared devices.
 
 In Excel, clear only sample input cells A–L and O–T in REGISTER and A–C in CALIBRATION. Keep formulas and preassigned IDs. Use rows 2–1000 in a single register, never recycle IDs and archive closed rows. Columns O–X cover raw coil, work order, finished lot, calibration lookup, NCR and review flags. Filter repeated heats for split lots. Review never authorizes release. Run python verify.py with openpyxl and LibreOffice Calc installed to recalculate test cases.
