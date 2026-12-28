@@ -21,7 +21,7 @@ NAVY, GOLD, GREY = "0B2D5B", "C9A43A", "F4F6FA"
 HEAD = Font(bold=True, color="FFFFFF")
 FILL = PatternFill("solid", fgColor=NAVY)
 THIN = Border(*(Side(style="thin", color="DFE4EE"),) * 4)
-TODAY = dt.date(2026, 12, 14)          # sample dates are built around this day
+TODAY = dt.date.today()          # sample dates are built around this day
 
 GRADES = ["304", "304L", "316", "316L", "2205"]
 STATUS = ["In stock", "In production", "Certified", "Dispatched", "On hold"]
@@ -63,7 +63,7 @@ def build(path="heat_traceability_register.xlsx"):
         ("CALIBRATION - instrument due dates; overdue = red, due within 30 days = amber.", None),
         ("DASHBOARD - counts and kg by status and grade, updated automatically.", None),
         ("", None),
-        ("ALL DATA IN THIS FILE IS SAMPLE DATA (DEMO-...). Delete it and enter your own.", Font(bold=True, color="B91C1C")),
+        ("ALL DATA IN THIS FILE IS SAMPLE DATA (DEMO-...). Clear sample inputs only. Preserve formulas and IDs.", Font(bold=True, color="B91C1C")),
         ("Formulas use INDEX/MATCH, COUNTIFS and SUMIFS - they work in Excel 2010 and later.", None),
         ("", None),
         ("Made by Manuar Hosen Khan - QA/QC & QHSE Documentation - manuarhosen.com - MIT licence", Font(italic=True, color="5B6678")),
@@ -102,7 +102,7 @@ def build(path="heat_traceability_register.xlsx"):
     dv_g.add("B2:B1000"); dv_s.add("L2:L1000")
     rg.conditional_formatting.add("L2:L1000", CellIsRule(operator="equal", formula=['"On hold"'],
                                   fill=PatternFill("solid", fgColor="FDE2E1"), font=Font(color="B91C1C", bold=True)))
-    rg.conditional_formatting.add("A2:A1000", FormulaRule(formula=["COUNTIF($A:$A,A2)>1"],
+    rg.conditional_formatting.add("A2:A1000", FormulaRule(formula=["AND(A2<>"",COUNTIF($A$2:$A$1000,A2)>1)"],
                                   fill=PatternFill("solid", fgColor="FFF4CC")))   # duplicate heat warning
 
     # ---------- LOOKUP ----------
@@ -134,9 +134,9 @@ def build(path="heat_traceability_register.xlsx"):
         cl.cell(row=r, column=5, value=f'=IF(D{r}<0,"OVERDUE",IF(D{r}<=30,"Due soon","OK"))').border = THIN
     end = 1 + len(INSTRUMENTS)
     rng = f"A2:E{end + 50}"
-    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND($C2<>\"\",$D2<0)"], fill=PatternFill("solid", fgColor="FDE2E1")))
-    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND($C2<>\"\",$D2>=0,$D2<=30)"], fill=PatternFill("solid", fgColor="FFF4CC")))
-    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND($C2<>\"\",$D2>30)"], fill=PatternFill("solid", fgColor="E3F4E8")))
+    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2<0)"], fill=PatternFill("solid", fgColor="FDE2E1")))
+    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2>=0,$D2<=30)"], fill=PatternFill("solid", fgColor="FFF4CC")))
+    cl.conditional_formatting.add(rng, FormulaRule(formula=["AND(ISNUMBER($D2),$C2<>\"\",$D2>30)"], fill=PatternFill("solid", fgColor="E3F4E8")))
 
     # ---------- DASHBOARD ----------
     db = wb.create_sheet("DASHBOARD")
@@ -161,6 +161,51 @@ def build(path="heat_traceability_register.xlsx"):
         db.cell(row=r, column=1, value=g).border = THIN
         db.cell(row=r, column=2, value=f'=COUNTIFS(REGISTER!$B$2:$B$1000,A{r})').border = THIN
         k = db.cell(row=r, column=3, value=f'=SUMIFS(REGISTER!$G$2:$G$1000,REGISTER!$B$2:$B$1000,A{r})'); k.border = THIN; k.number_format = "#,##0.0"
+
+    # Keep preassigned IDs fixed through sorting and edits. Never re-use a retired row.
+    from openpyxl.utils import get_column_letter
+    names = ["Record ID","Coil / raw lot","Work order","Finished lot","Instrument ID","NCR ref","NCR state","Heat check","Certificate check","Calibration","Release review"]
+    for j, label in enumerate(names,14):
+        col=get_column_letter(j)
+        rg.column_dimensions[col].width=23
+        cell=rg.cell(1,j,label)
+        cell.font,cell.fill=HEAD,FILL
+        lk.cell(j+5,1,label)
+        lk.cell(j+5,2,f'=IF(COUNTIF(REGISTER!A2:A1000,B3)<>1,"Check heat",IFERROR(INDEX(REGISTER!{col}2:{col}1000,MATCH(B3,REGISTER!A2:A1000,0))&"",""))')
+    tab.ref="A1:X1000"
+    for j in range(5,16):
+        cell=lk.cell(j,2)
+        cell.value=f'=IF(COUNTIF(REGISTER!A2:A1000,B3)>1,"Multiple rows - filter register",{cell.value[1:]})'
+    ncr=DataValidation(type="list",formula1='"Open,Closed"',allow_blank=True)
+    rg.add_data_validation(ncr)
+    ncr.add("T2:T1000")
+    for r in range(2,1001):
+        rg[f'N{r}']=f"HTR-{r-1:05d}"
+        if r<=last:
+            for col, value in zip('OPQR',[f'DEMO-COIL-{r}',f'DEMO-WO-{r}',f'DEMO-FG-{r}' if r<4 else None,INSTRUMENTS[(r-2)%len(INSTRUMENTS)][1]]):
+                rg[f'{col}{r}']=value
+        rg[f'M{r}']=f'=IF(H{r}="","",TODAY()-H{r})'
+        rg[f'U{r}']=f'=IF(A{r}="","",IF(COUNTIF(A$2:A$1000,A{r})>1,"DUPLICATE","Unique"))'
+        rg[f'V{r}']=f'=IF(A{r}="","",IF(TRIM(D{r})="","Missing supplier",IF(TRIM(I{r})="","Missing MTC","Complete")))'
+        rg[f'W{r}']=f'=IF(A{r}="","",IF(OR(R{r}="",COUNTIF(CALIBRATION!B$2:B$1000,R{r})<>1),"Check ID",IFERROR(VLOOKUP(R{r},CALIBRATION!B$2:E$1000,4,FALSE),"Check ID")))'
+        rg[f'X{r}']=f'=IF(A{r}="","",IF(OR(U{r}<>"Unique",V{r}<>"Complete",AND(W{r}<>"OK",W{r}<>"Due soon"),TRIM(O{r})="",TRIM(P{r})="",TRIM(Q{r})="",AND(S{r}<>"",T{r}<>"Closed"),AND(S{r}="",T{r}<>""),L{r}="On hold"),"HOLD","Review"))'
+        cl[f'C{r}'].number_format="dd-mmm-yyyy"
+        cl[f'D{r}']=f'=IF(ISNUMBER(C{r}),C{r}-TODAY(),"")'
+        cl[f'E{r}']=f'=IF(B{r}="","",IF(D{r}="","Missing date",IF(D{r}<0,"OVERDUE",IF(D{r}<=30,"Due soon","OK"))))'
+    rg['S6']='DEMO-NCR-001'
+    rg['T6']='Open'
+    for sheet,area,formula in [(rg,'U2:X1000','$X2="HOLD"'),(cl,'A2:E1000','$E2="OVERDUE"')]:
+        sheet.conditional_formatting.add(area, FormulaRule(formula=[formula],fill=PatternFill('solid',fgColor='FDE2E1')))
+    for j,(label,col,pattern) in enumerate([('Repeated heat rows','U','DUPLICATE'),('Certificate gaps','V','Missing*'),('Open NCR rows','T','Open'),('Held rows','X','HOLD')],23):
+        db[f'A{j}']=label
+        db[f'B{j}']=f'=COUNTIF(REGISTER!{col}2:{col}1000,"{pattern}")'
+    db['B27']='=COUNTIF(CALIBRATION!E2:E1000,"Due soon")'
+    db['A27']='Due within 30 days'
+    db.column_dimensions['A'].width=26
+    db['A3']='Heat records'
+    rd['A22']='Use rows 2–1000. Keep M, N and U–X intact. IDs are reserved per row. Do not delete or reuse records.'
+    rd['A23']='Enter raw lot, work order, finished lot, instrument and NCR details in O–T. Review flagged rows before release.'
+    rd['A24']='Repeated heats can be legitimate splits. Filter REGISTER to see all matches. Review is never release approval.'
 
     for ws in wb.worksheets:
         ws.sheet_properties.tabColor = GOLD if ws.title == "README" else NAVY
