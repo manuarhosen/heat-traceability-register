@@ -1,0 +1,61 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#112e42;font:15px/1.5 system-ui}main{width:min(100% - 32px,980px);margin:28px auto}header{background:#0b283d;color:white;padding:26px 30px;border-radius:16px;border-bottom:4px solid #d9af6b}b{letter-spacing:2px;font-size:12px;color:#efcc89}h1,h2,p{margin:6px 0}h1{font-size:clamp(23px,4vw,34px)}h2{font-size:19px}section,details{background:white;border:1px solid #d5e0e4;border-radius:14px;padding:20px;margin:14px 0;overflow:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px}label,th,summary{font-weight:600;font-size:14px}input,select,button{font:inherit;border:1px solid #bdcfd6;padding:10px;border-radius:7px;background:white;color:inherit}input,select{display:block;margin-top:5px;width:100%}button,summary{cursor:pointer}button{margin:6px 3px 0 0;background:#08685e;color:white;border:none;font-weight:600}button:disabled{opacity:.45;cursor:default}button:hover{background:#15405a}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:9px;border-bottom:1px solid #dde6eb}th{background:#edf4f6}.stat{background:#e7f4f1;padding:14px;border-radius:10px;color:#075f5c;font-weight:600}.bad{color:#9c361c}strong{font-size:22px;display:block}small{color:#526577}a{color:#06625f}@media print{body{background:white}button,details,.noprint{display:none}section,header{break-inside:avoid;color:black;background:white}main{margin:0;width:100%}}
+</style>
+<title>Heat register | M H Khan</title><main>
+<header><b>M H KHAN　 /　 QUALITY TOOLS　 02</b><h1>Heat traceability register</h1>Follow a coil through production, inspection and dispatch.</header>
+<section><div class=grid id=stats></div><p id=note role=status></p><small>Local browser storage only. Use demonstration data on shared devices. Export regularly. Review each record independently before release.</small></section>
+<section><h2 id=title>Add record</h2><form id=entry><div class=grid id=fields></div>
+<button>Save record</button> <button type=reset>Clear form</button></form></section>
+<section><label>Search by heat, coil, work order, MTC, NCR or dispatch<input id=find type=search></label>
+<button id=demo>Add example</button> <button id=exp>Export CSV</button>
+<table><thead><tr><th>ID / heat</th><th>Material → product</th><th>Certificates / dispatch</th><th>Instrument / NCR</th><th>Review</th></tr></thead><tbody id=list></tbody></table>
+</section><small>Manuar Hosen Khan · Expiry is checked on opening and when records change. Multiple lots can share a heat. Review each duplicate.</small></main>
+<script>
+const $=id=>document.getElementById(id),key='mhk.trace.v2',form=$('entry');
+const labels={heat:'Heat number *',coil:'Raw coil / lot *',grade:'Grade',cert:'Supplier certificate',wo:'Work order',fg:'Finished lot',mtc:'Final MTC',dispatch:'Dispatch reference',tool:'Instrument ID',due:'Calibration due',ncr:'NCR reference',state:'NCR status'};
+let data=[],editing='',canSave=true;
+try{data=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(data))throw Error()}catch{data=[];canSave=false;$('note').textContent='Storage unavailable. Session only. Export before closing.'}
+for(let [name,label] of Object.entries(labels)){
+ let l=document.createElement('label');l.textContent=label;let f=document.createElement(name==='state'?'select':'input');f.name=name;
+ if(name==='state')for(let s of ['None','Open','Closed'])f.add(new Option(s,s));
+ if(name==='due')f.type='date';f.required=label.endsWith('*');l.append(f);$('fields').append(l)
+}
+function flags(r){
+ let f=[],today=new Date();today.setHours(0,0,0,0);
+ let days=Math.round((new Date(r.due+'T00:00:00')-today)/86400000);
+ if(data.filter(x=>x.heat.toUpperCase()===r.heat.toUpperCase()).length>1)f.push('Repeated heat');
+ if(!r.cert)f.push('Missing supplier cert');if(!r.mtc)f.push('Missing MTC');
+ if(!r.wo||!r.fg)f.push('Trace incomplete');
+ if(!r.tool||!Number.isFinite(days))f.push('Check calibration');else if(days<0)f.push('Overdue');else if(days<=30)f.push('Due soon');
+ if(r.state==='Open')f.push('Open NCR');return f
+}
+function draw(){
+ $('list').replaceChildren();let all=data.map(flags);
+ $('stats').replaceChildren();for(let [label,count] of Object.entries({'Records':data.length,'With alerts':all.filter(a=>a.length).length,'Open NCRs':all.filter(a=>a.includes('Open NCR')).length,'Overdue':all.filter(a=>a.includes('Overdue')).length})){let el=document.createElement('div');el.className='stat';el.textContent=label+' · '+count;$('stats').append(el)}
+ data.forEach((r,i)=>{
+ if(!Object.values(r).join(' ').toLowerCase().includes($('find').value.toLowerCase()))return;
+ let tr=$('list').insertRow();
+ for(let group of [[r.id,r.heat,r.grade],[r.coil,r.wo,r.fg],[r.cert,r.mtc,r.dispatch],[r.tool,r.due,r.ncr,r.state],all[i].length?all[i]:['Review']]){
+ let td=tr.insertCell();td.innerText=group.map(x=>x||'—').join('\n')}
+ if(all[i].length)tr.lastChild.className='bad';
+ let edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{editing=r.id;for(let n in labels)form.elements[n].value=r[n];$('title').textContent='Edit '+r.id;form.scrollIntoView()};tr.firstChild.append(document.createElement('br'),edit)
+ })
+}
+form.onreset=()=>{editing='';$('title').textContent='Add record'};
+form.onsubmit=e=>{
+ e.preventDefault();let r=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+ if(!r.heat||!r.coil||Boolean(r.ncr)!==(r.state!=='None'))return alert('Enter heat and coil. Pair each NCR number with Open or Closed.');
+ if(canSave&&JSON.stringify(data)!==(localStorage.getItem(key)||'[]'))return alert('Records changed in another tab. Reload before editing.');
+ if(editing){r.id=editing;data[data.findIndex(x=>x.id===editing)]=r}else{r.id='HTR-'+String(data.length+1).padStart(5,'0');data.push(r)}
+ try{if(canSave)localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false;$('note').textContent='Session only. Export your records now.'}
+ form.reset();$('find').value='';draw()
+};
+$('find').oninput=draw;
+$('demo').onclick=()=>{form.reset();for(let [k,v] of Object.entries({heat:'DEMO-H001',coil:'DEMO-C01',grade:'316L',cert:'DEMO-S01',wo:'WO-01',fg:'FG-01',tool:'PG-01',due:'2020-01-01',ncr:'NCR-01',state:'Open'}))form.elements[k].value=v;form.requestSubmit()};
+$('exp').onclick=()=>{
+ let rows=[['ID',...Object.values(labels),'Alerts'],...data.map(r=>[r.id,...Object.keys(labels).map(k=>r[k]),flags(r).join(' / ')])];
+ let csv=rows.map(row=>row.map(v=>'"'+(/^[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='heat-register.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+};draw()
+</script></html>

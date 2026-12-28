@@ -32,3 +32,8 @@ In stainless steel pipe and tube documentation, one wrong heat number between th
 
 ---
 Made by **Manuar Hosen Khan** - QA/QC & QHSE Documentation · [manuarhosen.com](https://manuarhosen.com) · [LinkedIn](https://www.linkedin.com/in/manuarhosen) · MIT licence
+
+## Browser register and workbook v2
+Download index.html and open locally. Add example twice to exercise duplicate warnings, edit a record to close an NCR, and export CSV for review. Browser records stay on that device. This is a separate register with no automatic Excel sync or shared database. Do not store confidential data on shared devices.
+
+In Excel, clear only sample input cells A–L and O–T in REGISTER and A–C in CALIBRATION. Keep formulas and preassigned IDs. Use rows 2–1000 in a single register, never recycle IDs and archive closed rows. Columns O–X cover raw coil, work order, finished lot, calibration lookup, NCR and review flags. Filter repeated heats for split lots. Review never authorizes release. Run python verify.py with openpyxl and LibreOffice Calc installed to recalculate test cases.
